@@ -23,6 +23,7 @@ export function onRequest(context) {
   } catch {
     return new Response('Bad Request', { status: 400 });
   }
+  context.data.path = path; // đường dẫn đã chuẩn hóa
   if (path === '/admin' || path.startsWith('/admin/')) return guardAdmin(context);
   return context.next();
 }
