@@ -19,11 +19,11 @@ function secure(res) {
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function forbidden(username) {
+function forbidden(username, reason = `Tài khoản ${escapeHtml(username)} không được phép.`) {
   const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <title>403 - Không có quyền</title><link rel="stylesheet" href="/style.css"></head>
 <body><h1>403 - Không có quyền truy cập</h1>
-<p>Tài khoản ${escapeHtml(username)} không được phép.</p>
+<p>${reason}</p>
 <p><a href="/api/logout">Đăng xuất</a></p>
 <footer>PHAN TRÍ NGUYÊN - 23004309</footer></body></html>`;
   return new Response(html, {
@@ -43,6 +43,10 @@ async function guard({ request, env, next, data }) {
   if (!user) return toLogin('invalid_token');
   const allowed = parseList(env.ALLOWED_USERS);             // phân quyền (AuthZ)
   if (!allowed.includes(user.username.toLowerCase())) return forbidden(user.username);
+      const country = request.cf?.country; // không xác định được thì từ chối
+  if (!country || !parseList(env.ALLOWED_COUNTRY).includes(country.toLowerCase())) {
+    return forbidden(user.username, 'Không được truy cập từ khu vực này.');
+  }
     const path = data.path;
   if (path === '/admin/quan-tri' || path.startsWith('/admin/quan-tri/')) {
     const admins = parseList(env.ADMIN_USERS);
