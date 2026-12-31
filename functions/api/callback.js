@@ -56,7 +56,7 @@ export async function onRequestGet({ request, env }) {
   // Tạo phiên đăng nhập, hạn 1 giờ
   const now = Math.floor(Date.now() / 1000);
   const jwt = await signJwt(
-    { username: login, provider: 'github', iat: now, exp: now + 3600 },
+    { username: login, provider: 'github', iat: now, exp: now + 120 },
     env.SESSION_SECRET);
 
     const headers = new Headers({ Location: '/admin/', 'Cache-Control': 'no-store' });
