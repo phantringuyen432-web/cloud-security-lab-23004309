@@ -56,12 +56,12 @@ export async function onRequestGet({ request, env }) {
   // Tạo phiên đăng nhập, hạn 1 giờ
   const now = Math.floor(Date.now() / 1000);
   const jwt = await signJwt(
-    { username: login, provider: 'github', iat: now, exp: now + 120 },
+    { username: login, provider: 'github', iat: now, exp: now + 3600 },
     env.SESSION_SECRET);
 
     const headers = new Headers({ Location: '/admin/', 'Cache-Control': 'no-store' });
   headers.append('Set-Cookie',
-    `cf_lab_session=${jwt}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600`);
+    `cf_lab_session=${jwt}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=120`);
   headers.append('Set-Cookie', clearState);
   return new Response(null, { status: 302, headers });
 }
