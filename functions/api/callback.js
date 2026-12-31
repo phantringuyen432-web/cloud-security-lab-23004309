@@ -61,7 +61,7 @@ export async function onRequestGet({ request, env }) {
 
     const headers = new Headers({ Location: '/admin/', 'Cache-Control': 'no-store' });
   headers.append('Set-Cookie',
-    `cf_lab_session=${jwt}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=120`);
+    `cf_lab_session=${jwt}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600`);
   headers.append('Set-Cookie', clearState);
   return new Response(null, { status: 302, headers });
 }
