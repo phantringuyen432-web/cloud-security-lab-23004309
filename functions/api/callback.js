@@ -1,12 +1,26 @@
-import { signJwt } from '../_lib/auth.js';
+import { signJwt, getCookie } from '../_lib/auth.js';
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  const fail = (reason) => Response.redirect(
-    new URL(`/login.html?reason=${reason}`, url).toString(), 302);
+    // state chỉ dùng một lần: callback xóa cookie oauth_state khi trả về
+  const clearState = 'oauth_state=; Path=/api/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+  const fail = (reason) => new Response(null, {
+    status: 302,
+    headers: {
+      Location: new URL(`/login.html?reason=${reason}`, url).toString(),
+      'Set-Cookie': clearState,
+      'Cache-Control': 'no-store',
+    },
+  });
 
   const code = url.searchParams.get('code');
   if (!code) return fail('oauth_cancelled');
+
+  // Từ chối nếu state trên URL không khớp state trong cookie
+  const state = url.searchParams.get('state');
+  const saved = getCookie(request, 'oauth_state');
+  if (!state || !saved || state !== saved) return fail('invalid_state');
+
   if (!env.SESSION_SECRET) return fail('token_failed');
 
   let login;
@@ -45,12 +59,9 @@ export async function onRequestGet({ request, env }) {
     { username: login, provider: 'github', iat: now, exp: now + 3600 },
     env.SESSION_SECRET);
 
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: '/admin/',
-      'Set-Cookie': `cf_lab_session=${jwt}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600`,
-      'Cache-Control': 'no-store',
-    },
-  });
+    const headers = new Headers({ Location: '/admin/', 'Cache-Control': 'no-store' });
+  headers.append('Set-Cookie',
+    `cf_lab_session=${jwt}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600`);
+  headers.append('Set-Cookie', clearState);
+  return new Response(null, { status: 302, headers });
 }
