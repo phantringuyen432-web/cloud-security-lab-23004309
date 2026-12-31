@@ -32,7 +32,7 @@ function forbidden(username) {
   });
 }
 
-async function guard({ request, env, next }) {
+async function guard({ request, env, next, data }) {
   const toLogin = (reason) => Response.redirect(
     new URL(`/login.html?reason=${reason}`, request.url).toString(), 302);
 
@@ -43,6 +43,11 @@ async function guard({ request, env, next }) {
   if (!user) return toLogin('invalid_token');
   const allowed = parseList(env.ALLOWED_USERS);             // phân quyền (AuthZ)
   if (!allowed.includes(user.username.toLowerCase())) return forbidden(user.username);
+    const path = data.path;
+  if (path === '/admin/quan-tri' || path.startsWith('/admin/quan-tri/')) {
+    const admins = parseList(env.ADMIN_USERS);
+    if (!admins.includes(user.username.toLowerCase())) return forbidden(user.username);
+  }
   return next();
 }
 export async function onRequest(context) {
