@@ -1,5 +1,22 @@
 import { verifyJwt, getCookie, parseList } from '../_lib/auth.js';
 
+// _headers không áp dụng cho phản hồi do Function tự tạo (302, 403)
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' https://placehold.co; connect-src https://cdnjs.cloudflare.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Cache-Control': 'no-store',
+};
+
+function secure(res) {
+  const out = new Response(res.body, res); // bản sao để sửa được header
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function forbidden(username) {
@@ -15,7 +32,7 @@ function forbidden(username) {
   });
 }
 
-export async function onRequest({ request, env, next }) {
+async function guard({ request, env, next }) {
   const toLogin = (reason) => Response.redirect(
     new URL(`/login.html?reason=${reason}`, request.url).toString(), 302);
 
@@ -27,4 +44,7 @@ export async function onRequest({ request, env, next }) {
   const allowed = parseList(env.ALLOWED_USERS);             // phân quyền (AuthZ)
   if (!allowed.includes(user.username.toLowerCase())) return forbidden(user.username);
   return next();
+}
+export async function onRequest(context) {
+  return secure(await guard(context));
 }
